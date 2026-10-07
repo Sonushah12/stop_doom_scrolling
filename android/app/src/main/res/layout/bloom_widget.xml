@@ -1,0 +1,7 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root"
+ android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/widget_background" android:gravity="center_vertical">
+ <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="B R A I N B L O O M" android:textColor="#C3B5FA" android:textSize="11sp"/>
+ <TextView android:id="@+id/widget_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Bloom" android:textColor="#FFF8EE" android:textSize="24sp" android:textStyle="bold"/>
+ <TextView android:id="@+id/widget_score" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#8AE6BD" android:textSize="14sp"/>
+ <TextView android:id="@+id/widget_focus" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#BBB4CE" android:textSize="12sp"/>
+</LinearLayout>

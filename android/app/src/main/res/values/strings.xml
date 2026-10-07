@@ -1,0 +1,4 @@
+<resources>
+ <string name="app_name">BrainBloom</string>
+ <string name="accessibility_description">BrainBloom detects when one of your chosen apps opens and shows a mindful pause. It reads app package names only, never screen text, messages, passwords or taps. All data stays on this device. Enable only if you want app blocking. You can turn it off in Accessibility settings at any time.</string>
+</resources>

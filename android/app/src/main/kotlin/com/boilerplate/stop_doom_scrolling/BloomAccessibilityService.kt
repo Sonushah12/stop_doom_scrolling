@@ -1,0 +1,122 @@
+package com.boilerplate.stop_doom_scrolling
+
+import android.accessibilityservice.AccessibilityService
+import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.CountDownTimer
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.View
+import android.view.WindowManager
+import android.view.accessibility.AccessibilityEvent
+import android.widget.Button
+import android.widget.EditText
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+
+class BloomAccessibilityService : AccessibilityService() {
+    companion object { var current: BloomAccessibilityService? = null; private set }
+    private val rules by lazy { BlockRules(this) }
+    private val handler = Handler(Looper.getMainLooper())
+    private var foreground = ""
+    private var overlay: View? = null
+    private var timer: CountDownTimer? = null
+    private val recheckTask = object : Runnable {
+        override fun run() { recheck() }
+    }
+    override fun onServiceConnected() { current = this }
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        val pkg = event.packageName?.toString() ?: return
+        // Ignore system permission panels and our own overlay events.
+        if (pkg == packageName && overlay != null && event.className?.toString() != MainActivity::class.java.name) return
+        if (pkg == foreground) return
+        foreground = pkg
+        recheck()
+    }
+    fun recheck() {
+        handler.removeCallbacks(recheckTask)
+        if (rules.shouldBlock(foreground)) { if (overlay == null) showShield() }
+        else hideShield()
+        // Wake only while a selected app is foreground, for schedule/pass boundaries.
+        if (foreground in rules.packages) handler.postDelayed(recheckTask, 15_000)
+    }
+    override fun onInterrupt() { hideShield() }
+    override fun onDestroy() { current = null; handler.removeCallbacksAndMessages(null); hideShield(); super.onDestroy() }
+    private fun hideShield() {
+        timer?.cancel(); timer = null
+        overlay?.let { try { (getSystemService(Context.WINDOW_SERVICE) as WindowManager).removeView(it) } catch (_: IllegalArgumentException) {} }
+        overlay = null
+    }
+    private fun showShield() {
+        val pkg = foreground
+        val attempts = rules.increment("intercepted")
+        val strict = rules.prefs.getBoolean("strict", false)
+        val name = rules.prefs.getString("creatureName", "Bloom") ?: "Bloom"
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+            setPadding(dp(28), dp(44), dp(28), dp(32)); setBackgroundColor(Color.rgb(23,20,47))
+        }
+        val scroll = ScrollView(this).apply { isFillViewport = true; addView(root) }
+        fun label(text: String, size: Float = 17f, color: Int = Color.rgb(255,248,238)) = TextView(this).apply {
+            this.text = text; textSize = size; setTextColor(color); gravity = Gravity.CENTER
+            setPadding(0, dp(10), 0, dp(10)); root.addView(this, LinearLayout.LayoutParams(-1,-2))
+        }
+        fun button(text: String, primary: Boolean = false, action: () -> Unit) = Button(this).apply {
+            this.text = text; isAllCaps = false; textSize = 16f; minHeight = dp(56)
+            setTextColor(if (primary) Color.rgb(23,20,47) else Color.rgb(255,248,238))
+            background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(if (primary) Color.rgb(138,230,189) else Color.rgb(48,42,75)) }
+            root.addView(this, LinearLayout.LayoutParams(-1,-2).apply { topMargin = dp(12) }); setOnClickListener { action() }
+        }
+        label("B R A I N B L O O M", 13f, Color.rgb(195,181,250))
+        root.addView(ImageView(this).apply { setImageResource(R.drawable.bloom_icon); contentDescription = "$name is taking a mindful pause" }, LinearLayout.LayoutParams(dp(104), dp(104)).apply { gravity = Gravity.CENTER_HORIZONTAL })
+        label("A little pause.\nA better choice.", 32f).setTypeface(null,Typeface.BOLD)
+        label("$name is saving a little room for your real life. Take a breath before opening this app.")
+        var allowBreakReward = false
+        val breathing = label("Breathe in … breathe out", 21f, Color.rgb(138,230,189))
+        val back = button("Back to my day", true) { performGlobalAction(GLOBAL_ACTION_HOME); hideShield(); if (allowBreakReward) rules.increment("breaks"); BloomWidget.updateAll(this@BloomAccessibilityService) }
+        val message = label(if (strict) "Strict mode is on. You can still unlock in an emergency." else "When the pause ends, choose what you came here to do.", 14f, Color.rgb(187,180,206))
+        val allow = button("Pause · 10 seconds") {}
+        allow.isEnabled = false
+        val intention = EditText(this).apply {
+            hint = "Type: I choose to be intentional"; setTextColor(Color.WHITE); setHintTextColor(Color.rgb(187,180,206)); textSize = 16f
+            visibility = View.GONE; root.addView(this, LinearLayout.LayoutParams(-1,-2))
+        }
+        timer = object : CountDownTimer(10_000,1000) {
+            override fun onTick(left: Long) { allow.text = "Pause · ${left / 1000 + 1} seconds"; breathing.text = if ((left / 1000) % 6 < 3) "Breathe in gently" else "Let it go slowly" }
+            override fun onFinish() {
+                allowBreakReward = true
+                allow.isEnabled = true
+                allow.text = if (strict) "Emergency · unlock for 5 minutes" else "I have a purpose · 5-minute pass"
+                allow.setOnClickListener {
+                    if (!strict && attempts >= 3 && intention.visibility != View.VISIBLE) {
+                        intention.visibility = View.VISIBLE
+                        message.text = "A little more intention. Type the sentence, or choose the breathing alternative below."
+                        button("Take a 30-second breathing pause") {
+                            allow.isEnabled = false
+                            timer = object : CountDownTimer(30_000,1000) {
+                                override fun onTick(left: Long) { allow.text = "Breathe · ${left / 1000 + 1}s" }
+                                override fun onFinish() { rules.pass(pkg); hideShield(); BloomWidget.updateAll(this@BloomAccessibilityService) }
+                            }.start()
+                        }
+                    } else if (!strict && attempts >= 3 && !intention.text.toString().trim().equals("I choose to be intentional", true)) {
+                        intention.error = "Use the sentence above, or the breathing alternative."
+                    } else if (!strict && attempts == 2 && allow.tag != true) {
+                        message.text = "What do you need right now? Boredom is a cue to try something offline."
+                        allow.text = "Message or post intentionally · 5 minutes"; allow.tag = true
+                    } else { rules.pass(pkg, strict); hideShield(); BloomWidget.updateAll(this@BloomAccessibilityService) }
+                }
+            }
+        }.start()
+        val params = WindowManager.LayoutParams(-1,-1,WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, android.graphics.PixelFormat.OPAQUE)
+        overlay = scroll
+        (getSystemService(Context.WINDOW_SERVICE) as WindowManager).addView(scroll,params)
+    }
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+}
