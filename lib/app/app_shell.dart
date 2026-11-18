@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:stop_doom_scrolling/core/ads/ads.dart';
+import 'package:stop_doom_scrolling/core/widgets/bloom_card.dart';
 import 'package:stop_doom_scrolling/features/wellbeing/presentation/wellbeing_controller.dart';
 import 'package:stop_doom_scrolling/features/home/home_page.dart';
 import 'package:stop_doom_scrolling/features/focus/focus_page.dart';
@@ -51,6 +53,21 @@ class _AppShellState extends State<AppShell> {
         2 => SchedulesPage(controller: c),
         _ => InsightsPage(controller: c),
       };
+      final paged = AnimatedSwitcher(
+        duration: motionFor(context, c.profile.reduceMotion, 220),
+        switchInCurve: Curves.easeOut,
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: Tween(
+              begin: const Offset(0, .015),
+              end: Offset.zero,
+            ).animate(animation),
+            child: child,
+          ),
+        ),
+        child: KeyedSubtree(key: ValueKey(index), child: page),
+      );
       return Scaffold(
         body: SafeArea(
           child: Column(
@@ -85,12 +102,14 @@ class _AppShellState extends State<AppShell> {
                                   )
                                   .toList(),
                             ),
-                            Expanded(child: page),
+                            Expanded(child: paged),
                           ],
                         )
-                      : page,
+                      : paged,
                 ),
               ),
+              // No ads while the user is in a focus session.
+              if (index != 1) const BannerSlot(),
             ],
           ),
         ),

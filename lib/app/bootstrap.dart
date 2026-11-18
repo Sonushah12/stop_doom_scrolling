@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:stop_doom_scrolling/app/app.dart';
+import 'package:stop_doom_scrolling/core/ads/ads.dart';
 import 'package:stop_doom_scrolling/features/wellbeing/data/wellbeing_repository.dart';
 import 'package:stop_doom_scrolling/features/wellbeing/presentation/wellbeing_controller.dart';
 import 'package:stop_doom_scrolling/platform/screen_time_platform.dart';
@@ -21,5 +23,6 @@ Future<void> bootstrap() async {
     ScreenTimePlatform(),
   );
   runApp(BrainBloomApp(controller: controller));
+  unawaited(Ads.init());
   await controller.refresh();
 }

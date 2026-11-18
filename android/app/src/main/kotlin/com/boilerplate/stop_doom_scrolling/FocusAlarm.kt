@@ -29,7 +29,7 @@ class FocusAlarm : BroadcastReceiver() {
         manager.createNotificationChannel(NotificationChannel("focus", "Focus sessions", NotificationManager.IMPORTANCE_DEFAULT))
         val launch = PendingIntent.getActivity(context,0,Intent(context,MainActivity::class.java),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notification = Notification.Builder(context,"focus").setSmallIcon(android.R.drawable.ic_menu_recent_history)
-            .setContentTitle("Room to bloom").setContentText("Your focus session is complete. Open BrainBloom to see your growth.")
+            .setContentTitle("Room to bloom").setContentText("Your focus session is complete. Open Unscroll to see your growth.")
             .setContentIntent(launch).setAutoCancel(true).build()
         try { manager.notify(1,notification) } catch (_: SecurityException) { /* Notifications are optional. */ }
     }

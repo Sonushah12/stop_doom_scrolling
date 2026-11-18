@@ -60,31 +60,31 @@ class BloomAccessibilityService : AccessibilityService() {
         val name = rules.prefs.getString("creatureName", "Bloom") ?: "Bloom"
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            setPadding(dp(28), dp(44), dp(28), dp(32)); setBackgroundColor(Color.rgb(23,20,47))
+            setPadding(dp(28), dp(44), dp(28), dp(32)); setBackgroundColor(Color.rgb(5,5,5))
         }
         val scroll = ScrollView(this).apply { isFillViewport = true; addView(root) }
-        fun label(text: String, size: Float = 17f, color: Int = Color.rgb(255,248,238)) = TextView(this).apply {
+        fun label(text: String, size: Float = 17f, color: Int = Color.rgb(242,242,242)) = TextView(this).apply {
             this.text = text; textSize = size; setTextColor(color); gravity = Gravity.CENTER
             setPadding(0, dp(10), 0, dp(10)); root.addView(this, LinearLayout.LayoutParams(-1,-2))
         }
         fun button(text: String, primary: Boolean = false, action: () -> Unit) = Button(this).apply {
             this.text = text; isAllCaps = false; textSize = 16f; minHeight = dp(56)
-            setTextColor(if (primary) Color.rgb(23,20,47) else Color.rgb(255,248,238))
-            background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(if (primary) Color.rgb(138,230,189) else Color.rgb(48,42,75)) }
+            setTextColor(if (primary) Color.rgb(10,10,10) else Color.rgb(242,242,242))
+            background = GradientDrawable().apply { cornerRadius = dp(999).toFloat(); setColor(if (primary) Color.rgb(242,242,242) else Color.rgb(5,5,5)); if (!primary) setStroke(dp(1), Color.rgb(48,48,48)) }
             root.addView(this, LinearLayout.LayoutParams(-1,-2).apply { topMargin = dp(12) }); setOnClickListener { action() }
         }
-        label("B R A I N B L O O M", 13f, Color.rgb(195,181,250))
+        label("U N S C R O L L", 13f, Color.rgb(138,141,145))
         root.addView(ImageView(this).apply { setImageResource(R.drawable.bloom_icon); contentDescription = "$name is taking a mindful pause" }, LinearLayout.LayoutParams(dp(104), dp(104)).apply { gravity = Gravity.CENTER_HORIZONTAL })
         label("A little pause.\nA better choice.", 32f).setTypeface(null,Typeface.BOLD)
         label("$name is saving a little room for your real life. Take a breath before opening this app.")
         var allowBreakReward = false
-        val breathing = label("Breathe in … breathe out", 21f, Color.rgb(138,230,189))
+        val breathing = label("Breathe in … breathe out", 21f, Color.rgb(63,214,198))
         val back = button("Back to my day", true) { performGlobalAction(GLOBAL_ACTION_HOME); hideShield(); if (allowBreakReward) rules.increment("breaks"); BloomWidget.updateAll(this@BloomAccessibilityService) }
-        val message = label(if (strict) "Strict mode is on. You can still unlock in an emergency." else "When the pause ends, choose what you came here to do.", 14f, Color.rgb(187,180,206))
+        val message = label(if (strict) "Strict mode is on. You can still unlock in an emergency." else "When the pause ends, choose what you came here to do.", 14f, Color.rgb(166,169,173))
         val allow = button("Pause · 10 seconds") {}
         allow.isEnabled = false
         val intention = EditText(this).apply {
-            hint = "Type: I choose to be intentional"; setTextColor(Color.WHITE); setHintTextColor(Color.rgb(187,180,206)); textSize = 16f
+            hint = "Type: I choose to be intentional"; setTextColor(Color.WHITE); setHintTextColor(Color.rgb(138,141,145)); textSize = 16f
             visibility = View.GONE; root.addView(this, LinearLayout.LayoutParams(-1,-2))
         }
         timer = object : CountDownTimer(10_000,1000) {

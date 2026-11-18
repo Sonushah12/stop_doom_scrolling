@@ -60,15 +60,19 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     } catch (e: Exception) { result.error("save_failed", e.message, null) }
                 }
+                "appIcon" -> {
+                    try { IconUnscroll.select(this, call.arguments as? String ?: "unscroll"); result.success(null) }
+                    catch (e: Exception) { result.error("save_failed", e.message, null) }
+                }
                 "completeBreak" -> { rules.increment("breaks"); BloomWidget.updateAll(this); result.success(null) }
                 "reset" -> {
-                    rules.prefs.edit().clear().commit(); FocusAlarm.schedule(this)
+                    rules.prefs.edit().clear().commit(); FocusAlarm.schedule(this); IconUnscroll.select(this, "unscroll")
                     BloomAccessibilityService.current?.recheck(); BloomWidget.updateAll(this); result.success(null)
                 }
                 "share" -> {
                     startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"; putExtra(Intent.EXTRA_TEXT, call.arguments as String)
-                    }, "Share from BrainBloom")); result.success(null)
+                    }, "Share from Unscroll")); result.success(null)
                 }
                 else -> result.notImplemented()
             }

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:stop_doom_scrolling/core/ads/ads.dart';
 import 'package:stop_doom_scrolling/core/widgets/bloom_card.dart';
 import 'package:stop_doom_scrolling/features/wellbeing/domain/growth.dart';
 import 'package:stop_doom_scrolling/features/wellbeing/presentation/wellbeing_controller.dart';
@@ -162,7 +163,7 @@ class InsightsPage extends StatelessWidget {
           if (!c.access.usage)
             const BloomCard(
               child: Text(
-                'Enable usage access in Settings for real screen-time insights. The focus totals above are recorded by BrainBloom. No sample data is shown.',
+                'Enable usage access in Settings for real screen-time insights. The focus totals above are recorded by Unscroll. No sample data is shown.',
               ),
             ),
           if (c.access.usage) ...[
@@ -232,12 +233,13 @@ class InsightsPage extends StatelessWidget {
             onPressed: () => runAction(
               context,
               () => c.platform.share(
-                'My BrainBloom week: ${minutesLabel(focus.fold(0, (s, m) => s + m))} focused, ${c.streak}-day streak. A little less scrolling. A little more living.',
+                'My Unscroll week: ${minutesLabel(focus.fold(0, (s, m) => s + m))} focused, ${c.streak}-day streak. A little less scrolling. A little more living.',
               ),
             ),
             icon: const Icon(Icons.ios_share_outlined),
             label: const Text('Share my small wins'),
           ),
+          const NativeSlot(),
           const SizedBox(height: 24),
           Text(
             'Recent focus sessions',

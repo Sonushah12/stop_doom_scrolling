@@ -125,7 +125,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                                     SizedBox(width: 12),
                                     Expanded(
                                       child: Text(
-                                        'No account. No ads. Your data stays with you.',
+                                        'No account. Your data stays with you.',
                                       ),
                                     ),
                                   ],

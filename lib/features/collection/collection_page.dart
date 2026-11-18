@@ -37,6 +37,7 @@ class CollectionPage extends StatelessWidget {
                           size: 100,
                           stage: i,
                           reducedMotion: true,
+                          look: controller.profile.look,
                         ),
                       ),
                       const SizedBox(width: 12),

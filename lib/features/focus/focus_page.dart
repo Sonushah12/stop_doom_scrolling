@@ -101,6 +101,7 @@ class _FocusPageState extends State<FocusPage> with WidgetsBindingObserver {
                     stage: c.stage,
                     sleeping: session != null,
                     reducedMotion: c.profile.reduceMotion,
+                    look: c.profile.look,
                   ),
                 ],
               ),
@@ -173,7 +174,7 @@ class _FocusPageState extends State<FocusPage> with WidgetsBindingObserver {
           BloomCard(
             child: Text(
               c.access.blocking && c.profile.blockedApps.isNotEmpty
-                  ? 'Your chosen apps are paused. The timer continues even when you close BrainBloom.'
+                  ? 'Your chosen apps are paused. The timer continues even when you close Unscroll.'
                   : 'The timer keeps going in the background. Enable blocking and choose apps in Settings to protect this session.',
             ),
           ),

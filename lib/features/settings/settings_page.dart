@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:stop_doom_scrolling/core/ads/ads.dart';
+import 'package:stop_doom_scrolling/features/settings/appearance_cards.dart';
 import 'package:stop_doom_scrolling/core/widgets/bloom_card.dart';
 import 'package:stop_doom_scrolling/features/apps/app_selection.dart';
 import 'package:stop_doom_scrolling/features/settings/permissions_card.dart';
@@ -74,6 +77,9 @@ class SettingsPage extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(height: 24),
+              CompanionLookCard(controller: c),
+              AppIconCard(controller: c),
               const SizedBox(height: 24),
               BloomCard(
                 padding: EdgeInsets.zero,
@@ -176,7 +182,7 @@ class SettingsPage extends StatelessWidget {
                       leading: const Icon(Icons.battery_saver_outlined),
                       title: const Text('Background reliability'),
                       subtitle: const Text(
-                        'If your phone stops blocking, allow BrainBloom to run without battery restrictions.',
+                        'If your phone stops blocking, allow Unscroll to run without battery restrictions.',
                       ),
                       onTap: () => runAction(
                         context,
@@ -187,7 +193,7 @@ class SettingsPage extends StatelessWidget {
                       leading: const Icon(Icons.widgets_outlined),
                       title: const Text('Add the home-screen widget'),
                       subtitle: const Text(
-                        'Long-press your home screen, choose Widgets, then BrainBloom. Widget health updates when the app syncs.',
+                        'Long-press your home screen, choose Widgets, then Unscroll. Widget health updates when the app syncs.',
                       ),
                     ),
                   ],
@@ -210,8 +216,22 @@ class SettingsPage extends StatelessWidget {
                       leading: const Icon(Icons.privacy_tip_outlined),
                       title: const Text('Privacy, simply'),
                       subtitle: const Text(
-                        'No accounts, analytics, ads or cloud uploads. Hive stores your preferences and focus history in app-private storage. Android usage events are read on this device only.',
+                        'No accounts, analytics or cloud uploads. Hive stores your preferences and focus history in app-private storage. Android usage events are read on this device only. Ads are served by Google AdMob, which follows the consent choices you made.',
                       ),
+                    ),
+                    ValueListenableBuilder(
+                      valueListenable: Ads.ready,
+                      builder: (context, ready, _) => ready
+                          ? ListTile(
+                              leading: const Icon(Icons.ads_click_outlined),
+                              title: const Text('Ad privacy choices'),
+                              subtitle: const Text(
+                                'Review how ads may use your data',
+                              ),
+                              onTap: () =>
+                                  ConsentForm.showPrivacyOptionsForm((_) {}),
+                            )
+                          : const SizedBox.shrink(),
                     ),
                     ListTile(
                       leading: Icon(
@@ -248,7 +268,7 @@ class SettingsPage extends StatelessWidget {
               ),
               const SizedBox(height: 24),
               const Text(
-                'BrainBloom · 1.0.0\nMade for a little less scrolling and a little more living.',
+                'Unscroll · 1.0.0\nMade for a little less scrolling and a little more living.',
                 textAlign: TextAlign.center,
               ),
             ],

@@ -46,7 +46,7 @@ class _BrainBloomAppState extends State<BrainBloomApp>
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'BrainBloom',
+    title: 'Unscroll',
     debugShowCheckedModeBanner: false,
     theme: AppTheme.build(light: true),
     darkTheme: AppTheme.build(),

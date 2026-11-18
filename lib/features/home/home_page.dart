@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:stop_doom_scrolling/core/ads/ads.dart';
+import 'package:stop_doom_scrolling/core/theme/app_theme.dart';
 import 'package:stop_doom_scrolling/core/widgets/bloom_card.dart';
 import 'package:stop_doom_scrolling/core/widgets/companion.dart';
 import 'package:stop_doom_scrolling/features/collection/collection_page.dart';
@@ -29,13 +31,10 @@ class HomePage extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'B R A I N B L O O M',
-                  style: TextStyle(
-                    color: scheme.secondary,
-                    fontSize: 12,
-                    letterSpacing: 2,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  'UNSCROLL',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelSmall?.copyWith(letterSpacing: 2.4),
                 ),
               ),
               IconButton(
@@ -66,17 +65,24 @@ class HomePage extends StatelessWidget {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          Icons.spa_outlined,
-                          size: 18,
-                          color: scheme.primary,
+                        // Live signal only while thriving.
+                        AnimatedContainer(
+                          duration: AppTheme.motion,
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: c.health >= 85
+                                ? scheme.tertiary
+                                : scheme.outline,
+                          ),
                         ),
                         const SizedBox(width: 8),
                         Text(
                           Growth.mood(c.health),
                           style: TextStyle(
                             color: scheme.primary,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ],
@@ -99,6 +105,7 @@ class HomePage extends StatelessWidget {
                   health: c.health,
                   stage: c.stage,
                   reducedMotion: c.profile.reduceMotion,
+                  look: c.profile.look,
                   size: 232,
                 ),
                 Text(
@@ -118,20 +125,25 @@ class HomePage extends StatelessWidget {
                     const SizedBox(width: 12),
                     Text(
                       '${c.health}/100',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        color: scheme.primary,
-                      ),
+                      style: AppTheme.monoStyle(
+                        context,
+                        size: 14,
+                      ).copyWith(color: scheme.primary),
                     ),
                   ],
                 ),
                 const SizedBox(height: 8),
                 Semantics(
                   label: 'Daily wellbeing ${c.health} out of 100',
-                  child: LinearProgressIndicator(
-                    value: c.health / 100,
-                    minHeight: 8,
-                    borderRadius: BorderRadius.circular(8),
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(end: c.health / 100),
+                    duration: motionFor(context, c.profile.reduceMotion, 600),
+                    curve: Curves.easeOut,
+                    builder: (context, value, _) => LinearProgressIndicator(
+                      value: value,
+                      minHeight: 4,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
                   ),
                 ),
               ],
@@ -162,6 +174,7 @@ class HomePage extends StatelessWidget {
               ],
             ),
           ),
+          _BoostCard(controller: c),
           const SizedBox(height: 24),
           FilledButton.icon(
             onPressed: startFocus,
@@ -264,10 +277,98 @@ class _Stat extends StatelessWidget {
       children: [
         Icon(icon, color: Theme.of(context).colorScheme.secondary, size: 22),
         const SizedBox(height: 12),
-        Text(value, style: Theme.of(context).textTheme.titleLarge),
+        AnimatedSwitcher(
+          duration: AppTheme.motion,
+          child: Text(
+            value,
+            key: ValueKey(value),
+            style: AppTheme.monoStyle(
+              context,
+              size: 22,
+            ).copyWith(color: Theme.of(context).colorScheme.onSurface),
+          ),
+        ),
         const SizedBox(height: 4),
         Text(label),
       ],
     ),
+  );
+}
+
+/// Rewarded ad: +10 companion health for the rest of today. Hidden without ads.
+class _BoostCard extends StatefulWidget {
+  const _BoostCard({required this.controller});
+  final WellbeingController controller;
+  @override
+  State<_BoostCard> createState() => _BoostCardState();
+}
+
+class _BoostCardState extends State<_BoostCard> {
+  bool watching = false;
+  Future<void> _watch() async {
+    setState(() => watching = true);
+    final earned = await Ads.showRewarded();
+    if (!mounted) return;
+    setState(() => watching = false);
+    if (earned) {
+      await runAction(context, widget.controller.claimBoost);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No reward this time. Try again later.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: Ads.ready,
+    builder: (context, ready, _) {
+      if (!ready) return const SizedBox.shrink();
+      final c = widget.controller;
+      final scheme = Theme.of(context).colorScheme;
+      return Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: BloomCard(
+          child: Row(
+            children: [
+              Icon(
+                c.boostedToday ? Icons.bolt : Icons.bolt_outlined,
+                color: c.boostedToday ? scheme.tertiary : scheme.secondary,
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      c.boostedToday
+                          ? '${c.profile.creatureName} is boosted today'
+                          : 'Give ${c.profile.creatureName} a boost',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    Text(
+                      c.boostedToday
+                          ? '+${Growth.boost} wellbeing until midnight.'
+                          : 'Watch a short ad for +${Growth.boost} wellbeing today.',
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              if (!c.boostedToday)
+                OutlinedButton(
+                  onPressed: watching || c.saving ? null : _watch,
+                  child: watching
+                      ? const SizedBox.square(
+                          dimension: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Watch'),
+                ),
+            ],
+          ),
+        ),
+      );
+    },
   );
 }

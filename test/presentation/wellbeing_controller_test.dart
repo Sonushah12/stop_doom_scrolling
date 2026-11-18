@@ -87,4 +87,44 @@ void main() {
     expect(c.loading, false);
     c.dispose();
   });
+
+  test('rewarded boost adds health once and expires the next day', () async {
+    var clock = DateTime(2026, 11, 18, 20);
+    final c = WellbeingController(
+      MemoryStore(WellbeingProfile()),
+      FakePlatform(),
+      clock: () => clock,
+    );
+    c.distractionMinutes = 60; // health 80 before the boost
+    expect(c.health, 80);
+    await c.claimBoost();
+    expect(c.boostedToday, true);
+    expect(c.health, 90);
+    await c.claimBoost(); // a second ad the same day adds nothing
+    expect(c.health, 90);
+    clock = DateTime(2026, 11, 19, 8);
+    expect(c.boostedToday, false);
+    expect(c.health, 80);
+    c.dispose();
+  });
+
+  test('companion look and app icon persist through JSON', () async {
+    final native = FakePlatform();
+    final store = MemoryStore();
+    final c = WellbeingController(store, native);
+    await c.update(
+      c.profile.copyWith(
+        look: const CompanionLook(color: 2, shape: 1, accessory: 3),
+      ),
+    );
+    await c.setAppIcon('stillpoint');
+    expect(native.appIcon, 'stillpoint');
+    final restored = WellbeingProfile.fromJson(store.profile.toJson());
+    expect(restored.look.color, 2);
+    expect(restored.look.shape, 1);
+    expect(restored.look.accessory, 3);
+    expect(restored.appIcon, 'stillpoint');
+    expect(WellbeingProfile.fromJson({}).look.color, 0);
+    c.dispose();
+  });
 }

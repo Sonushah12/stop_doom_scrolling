@@ -52,4 +52,7 @@ class FakePlatform implements WellbeingPlatform {
   Future<void> reset() async {}
   @override
   Future<void> completeBreak() async {}
+  String? appIcon;
+  @override
+  Future<void> setAppIcon(String id) async => appIcon = id;
 }

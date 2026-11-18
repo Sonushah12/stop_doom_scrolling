@@ -15,6 +15,9 @@ abstract class WellbeingPlatform {
   Future<void> share(String text);
   Future<void> reset();
   Future<void> completeBreak();
+
+  /// Switches the launcher name and icon to one of the built-in presets.
+  Future<void> setAppIcon(String id);
 }
 
 class ScreenTimePlatform implements WellbeingPlatform {
@@ -71,4 +74,9 @@ class ScreenTimePlatform implements WellbeingPlatform {
   Future<void> reset() => channel.invokeMethod<void>('reset');
   @override
   Future<void> completeBreak() => channel.invokeMethod<void>('completeBreak');
+  @override
+  Future<void> setAppIcon(String id) async {
+    if ((await access()).platform != 'android') return;
+    await channel.invokeMethod<void>('appIcon', id);
+  }
 }

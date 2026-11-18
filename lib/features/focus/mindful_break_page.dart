@@ -67,6 +67,7 @@ class _MindfulBreakPageState extends State<MindfulBreakPage>
             child: Companion(
               size: 240,
               reducedMotion: widget.controller.profile.reduceMotion,
+              look: widget.controller.profile.look,
             ),
           ),
           Center(

@@ -15,7 +15,10 @@ class BloomCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: color ?? Theme.of(context).colorScheme.surfaceContainer,
-    borderRadius: BorderRadius.circular(24),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(6),
+      side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+    ),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
       onTap: onTap,
@@ -106,6 +109,12 @@ Future<void> runAction(
     }
   }
 }
+
+/// Zero when the user or the system asked for reduced motion.
+Duration motionFor(BuildContext context, bool reduce, [int ms = 240]) =>
+    reduce || MediaQuery.disableAnimationsOf(context)
+    ? Duration.zero
+    : Duration(milliseconds: ms);
 
 String minutesLabel(int minutes) =>
     minutes >= 60 ? '${minutes ~/ 60}h ${minutes % 60}m' : '${minutes}m';

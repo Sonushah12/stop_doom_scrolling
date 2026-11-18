@@ -61,7 +61,25 @@ class WellbeingController extends ChangeNotifier {
     focusMinutes: focusToday,
     mindfulBreaks: mindfulBreaks,
     passes: passes,
+    bonus: _bonus(profile),
   );
+  int _bonus(WellbeingProfile p) =>
+      p.boostedAt != null && Growth.sameDay(p.boostedAt!, now())
+      ? Growth.boost
+      : 0;
+  bool get boostedToday => _bonus(profile) > 0;
+
+  /// Called after the user finishes a rewarded ad; once per day.
+  Future<void> claimBoost() async {
+    if (boostedToday) return;
+    await update(profile.copyWith(boostedAt: now()));
+  }
+
+  Future<void> setAppIcon(String id) async {
+    await platform.setAppIcon(id);
+    await update(profile.copyWith(appIcon: id));
+  }
+
   int get streak => Growth.streak(profile.history, now());
   int get stage => Growth.stage(focusTotal);
   bool get protecting =>
@@ -126,6 +144,7 @@ class WellbeingController extends ChangeNotifier {
           focusMinutes: Growth.focusOn(next.history, now()),
           mindfulBreaks: mindfulBreaks,
           passes: passes,
+          bonus: _bonus(next),
         ),
         focusMinutes: Growth.focusOn(next.history, now()),
       );
