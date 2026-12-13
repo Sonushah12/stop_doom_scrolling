@@ -60,25 +60,26 @@ class InsightsPage extends StatelessWidget {
                 ),
                 const Text('completed focus time · seven days'),
                 const SizedBox(height: 24),
-                SizedBox(
-                  height: 154,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      for (int i = 0; i < 7; i++)
-                        Expanded(
-                          child: Semantics(
-                            label:
-                                '${dates[i].day}/${dates[i].month}: ${focus[i]} focus minutes, ${distraction[i]} minutes on selected apps',
-                            child: ExcludeSemantics(
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                ),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.end,
-                                  children: [
-                                    Expanded(
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    for (int i = 0; i < 7; i++)
+                      Expanded(
+                        child: Semantics(
+                          label:
+                              '${MaterialLocalizations.of(context).formatShortDate(dates[i])}: ${focus[i]} focus minutes, ${distraction[i]} minutes on selected apps',
+                          child: ExcludeSemantics(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  SizedBox(
+                                    height: 112,
+                                    child: Align(
+                                      alignment: Alignment.bottomCenter,
                                       child: Row(
                                         crossAxisAlignment:
                                             CrossAxisAlignment.end,
@@ -123,26 +124,26 @@ class InsightsPage extends StatelessWidget {
                                         ],
                                       ),
                                     ),
-                                    const SizedBox(height: 12),
-                                    Text(
-                                      [
-                                        'M',
-                                        'T',
-                                        'W',
-                                        'T',
-                                        'F',
-                                        'S',
-                                        'S',
-                                      ][dates[i].weekday - 1],
-                                    ),
-                                  ],
-                                ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    [
+                                      'M',
+                                      'T',
+                                      'W',
+                                      'T',
+                                      'F',
+                                      'S',
+                                      'S',
+                                    ][dates[i].weekday - 1],
+                                  ),
+                                ],
                               ),
                             ),
                           ),
                         ),
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 16),
                 Wrap(
@@ -168,33 +169,46 @@ class InsightsPage extends StatelessWidget {
             ),
           if (c.access.usage) ...[
             BloomCard(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final stack =
+                      constraints.maxWidth < 300 ||
+                      MediaQuery.textScalerOf(context).scale(1) > 1.5;
+                  final selected = Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Your selected apps today'),
+                      Text(
+                        minutesLabel(c.distractionMinutes),
+                        style: Theme.of(context).textTheme.headlineMedium,
+                      ),
+                    ],
+                  );
+                  final total = Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('All measured apps today'),
+                      Text(
+                        minutesLabel(c.totalMinutes),
+                        style: Theme.of(context).textTheme.headlineMedium,
+                      ),
+                    ],
+                  );
+                  if (stack) {
+                    return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Your selected apps today'),
-                        Text(
-                          minutesLabel(c.distractionMinutes),
-                          style: Theme.of(context).textTheme.headlineMedium,
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('All measured apps today'),
-                        Text(
-                          minutesLabel(c.totalMinutes),
-                          style: Theme.of(context).textTheme.headlineMedium,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                      children: [selected, const SizedBox(height: 16), total],
+                    );
+                  }
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: selected),
+                      const SizedBox(width: 16),
+                      Expanded(child: total),
+                    ],
+                  );
+                },
               ),
             ),
             const SizedBox(height: 24),
@@ -222,6 +236,7 @@ class InsightsPage extends StatelessWidget {
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                       ),
+                      const SizedBox(width: 12),
                       Text(minutesLabel(app.minutes)),
                     ],
                   ),
@@ -256,7 +271,9 @@ class InsightsPage extends StatelessWidget {
               leading: const Icon(Icons.check_circle_outline),
               title: Text('${record.minutes} mindful minutes'),
               subtitle: Text(
-                '${record.endedAt.day}/${record.endedAt.month}/${record.endedAt.year}',
+                MaterialLocalizations.of(
+                  context,
+                ).formatMediumDate(record.endedAt),
               ),
             ),
           const SizedBox(height: 16),

@@ -32,9 +32,11 @@ abstract final class Growth {
       .fold(0, (sum, r) => sum + r.minutes);
   static int streak(List<FocusRecord> records, DateTime now) {
     final dates = records
-        .map((r) => DateTime(r.endedAt.year, r.endedAt.month, r.endedAt.day))
+        .map(
+          (r) => DateTime.utc(r.endedAt.year, r.endedAt.month, r.endedAt.day),
+        )
         .toSet();
-    var date = DateTime(now.year, now.month, now.day);
+    var date = DateTime.utc(now.year, now.month, now.day);
     if (!dates.contains(date)) date = date.subtract(const Duration(days: 1));
     var count = 0;
     while (dates.contains(date)) {

@@ -24,6 +24,16 @@ class _FocusPageState extends State<FocusPage> with WidgetsBindingObserver {
     _watchSession();
   }
 
+  @override
+  void didUpdateWidget(FocusPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_watchSession);
+      widget.controller.addListener(_watchSession);
+      _watchSession();
+    }
+  }
+
   void _watchSession() {
     if (widget.controller.profile.session == null) {
       timer?.cancel();
@@ -62,8 +72,20 @@ class _FocusPageState extends State<FocusPage> with WidgetsBindingObserver {
     final session = c.profile.session;
     final remaining =
         session?.remaining(c.now()) ?? Duration(minutes: duration);
+    final totalSeconds = (session?.minutes ?? duration) * 60;
+    final displaySeconds = session == null
+        ? duration * 60
+        : (remaining.inMilliseconds / 1000).ceil().clamp(0, totalSeconds);
+    final progress = session == null
+        ? 1.0
+        : (totalSeconds > 0
+              ? (remaining.inMilliseconds / (totalSeconds * 1000)).clamp(
+                  0.0,
+                  1.0,
+                )
+              : 0.0);
     final label =
-        '${remaining.inMinutes.toString().padLeft(2, '0')}:${(remaining.inSeconds % 60).toString().padLeft(2, '0')}';
+        '${(displaySeconds ~/ 60).toString().padLeft(2, '0')}:${(displaySeconds % 60).toString().padLeft(2, '0')}';
     return ContentPage(
       children: [
         PageHeading(
@@ -77,46 +99,53 @@ class _FocusPageState extends State<FocusPage> with WidgetsBindingObserver {
             constraints: const BoxConstraints(maxWidth: 340),
             child: AspectRatio(
               aspectRatio: 1,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Positioned.fill(
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: CircularProgressIndicator(
-                        value: session == null
-                            ? 1
-                            : remaining.inSeconds / (session.minutes * 60),
-                        strokeWidth: 5,
-                        strokeCap: StrokeCap.round,
-                        backgroundColor: Theme.of(
-                          context,
-                        ).colorScheme.surfaceContainer,
+              child: LayoutBuilder(
+                builder: (context, constraints) => Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Positioned.fill(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: ExcludeSemantics(
+                          child: CircularProgressIndicator(
+                            value: progress,
+                            strokeWidth: 5,
+                            strokeCap: StrokeCap.round,
+                            backgroundColor: Theme.of(
+                              context,
+                            ).colorScheme.surfaceContainer,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                  Companion(
-                    size: 250,
-                    health: c.health,
-                    stage: c.stage,
-                    sleeping: session != null,
-                    reducedMotion: c.profile.reduceMotion,
-                    look: c.profile.look,
-                  ),
-                ],
+                    Companion(
+                      size: constraints.maxWidth * 0.74,
+                      health: c.health,
+                      stage: c.stage,
+                      sleeping: session != null,
+                      reducedMotion: c.profile.reduceMotion,
+                      look: c.profile.look,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         ),
         const SizedBox(height: 20),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.displaySmall?.copyWith(
-              fontSize: 52,
-              fontFeatures: const [FontFeature.tabularFigures()],
+        Semantics(
+          label: session == null
+              ? 'Focus duration $label'
+              : 'Focus time remaining $label',
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                fontSize: 52,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
         ),
@@ -155,7 +184,7 @@ class _FocusPageState extends State<FocusPage> with WidgetsBindingObserver {
                 context: context,
                 builder: (context) => _DurationDialog(initial: duration),
               );
-              if (result != null) setState(() => duration = result);
+              if (result != null && mounted) setState(() => duration = result);
             },
             child: const Text('Choose a different duration'),
           ),
@@ -226,7 +255,7 @@ class _DurationDialog extends StatefulWidget {
 }
 
 class _DurationDialogState extends State<_DurationDialog> {
-  late double minutes = widget.initial.toDouble();
+  late double minutes = widget.initial.toDouble().clamp(1.0, 120.0);
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: const Text('Your focus, your pace'),
@@ -239,11 +268,16 @@ class _DurationDialogState extends State<_DurationDialog> {
           min: 1,
           max: 120,
           divisions: 119,
+          label: '${minutes.round()} min',
           onChanged: (v) => setState(() => minutes = v),
         ),
       ],
     ),
     actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
       FilledButton(
         onPressed: () => Navigator.pop(context, minutes.round()),
         child: const Text('Set duration'),

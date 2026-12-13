@@ -54,12 +54,15 @@ class CompanionLookCard extends StatelessWidget {
           const SizedBox(height: 4),
           const Text('Tap your companion to say hello.'),
           Center(
-            child: Companion(
-              size: 160,
-              health: c.health,
-              stage: c.stage,
-              look: look,
-              reducedMotion: c.profile.reduceMotion,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Companion(
+                size: 160,
+                health: c.health,
+                stage: c.stage,
+                look: look,
+                reducedMotion: c.profile.reduceMotion,
+              ),
             ),
           ),
           label('Color'),
@@ -71,6 +74,7 @@ class CompanionLookCard extends StatelessWidget {
                 _Swatch(
                   palette: CompanionStyles.palettes[i],
                   selected: look.color == i,
+                  reduceMotion: c.profile.reduceMotion,
                   ring: scheme.onSurface,
                   onTap: c.saving
                       ? null
@@ -100,11 +104,12 @@ class _Swatch extends StatelessWidget {
   const _Swatch({
     required this.palette,
     required this.selected,
+    required this.reduceMotion,
     required this.ring,
     required this.onTap,
   });
   final CompanionPalette palette;
-  final bool selected;
+  final bool selected, reduceMotion;
   final Color ring;
   final VoidCallback? onTap;
   @override
@@ -118,11 +123,11 @@ class _Swatch extends StatelessWidget {
         onTap: onTap,
         radius: 26,
         child: AnimatedContainer(
-          duration: AppTheme.motion,
+          duration: motionFor(context, reduceMotion, 120),
           curve: Curves.easeOut,
-          width: 44,
-          height: 44,
-          padding: const EdgeInsets.all(4),
+          width: 48,
+          height: 48,
+          padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(
@@ -218,8 +223,8 @@ class AppIconCard extends StatelessWidget {
                     : null,
                 onTap: c.saving || c.profile.appIcon == p.id
                     ? null
-                    : () async {
-                        await runAction(context, () => c.setAppIcon(p.id));
+                    : () => runAction(context, () async {
+                        await c.setAppIcon(p.id);
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
@@ -229,7 +234,7 @@ class AppIconCard extends StatelessWidget {
                             ),
                           );
                         }
-                      },
+                      }),
               ),
           ],
         ),

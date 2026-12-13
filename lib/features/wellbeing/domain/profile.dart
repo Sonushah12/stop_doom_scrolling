@@ -17,9 +17,9 @@ class CompanionLook {
     'accessory': accessory,
   };
   factory CompanionLook.fromJson(Map<String, dynamic> json) => CompanionLook(
-    color: json['color'] as int? ?? 0,
-    shape: json['shape'] as int? ?? 0,
-    accessory: json['accessory'] as int? ?? 0,
+    color: (json['color'] as num?)?.toInt() ?? 0,
+    shape: (json['shape'] as num?)?.toInt() ?? 0,
+    accessory: (json['accessory'] as num?)?.toInt() ?? 0,
   );
 }
 
@@ -106,35 +106,71 @@ class WellbeingProfile {
     'history': history.map((r) => r.toJson()).toList(),
     'session': session?.toJson(),
   };
-  factory WellbeingProfile.fromJson(
-    Map<String, dynamic> json,
-  ) => WellbeingProfile(
-    onboarded: json['onboarded'] == true,
-    creatureName: json['creatureName'] as String? ?? 'Bloom',
-    dailyGoal: (json['dailyGoal'] as int? ?? 60).clamp(5, 240),
-    estimatedHours: (json['estimatedHours'] as int? ?? 4).clamp(1, 12),
-    mindfulMode: json['mindfulMode'] != false,
-    strict: json['strict'] == true,
-    reduceMotion: json['reduceMotion'] == true,
-    lightTheme: json['lightTheme'] == true,
-    look: json['look'] is Map
-        ? CompanionLook.fromJson(Map<String, dynamic>.from(json['look'] as Map))
-        : const CompanionLook(),
-    appIcon: json['appIcon'] as String? ?? 'unscroll',
-    boostedAt: json['boostedAt'] is int
-        ? DateTime.fromMillisecondsSinceEpoch(json['boostedAt'] as int)
-        : null,
-    blockedApps: (json['blockedApps'] as List? ?? []).cast<String>().toSet(),
-    schedules: (json['schedules'] as List? ?? [])
-        .map((s) => BlockSchedule.fromJson(Map<String, dynamic>.from(s as Map)))
-        .toList(),
-    history: (json['history'] as List? ?? [])
-        .map((r) => FocusRecord.fromJson(Map<String, dynamic>.from(r as Map)))
-        .toList(),
-    session: json['session'] == null
-        ? null
-        : FocusSession.fromJson(
-            Map<String, dynamic>.from(json['session'] as Map),
-          ),
-  );
+
+  static List<T> _parseList<T>(
+    dynamic raw,
+    T Function(Map<String, dynamic>) parse,
+  ) {
+    if (raw is! List) return const [];
+    final items = <T>[];
+    for (final entry in raw) {
+      if (entry is! Map) continue;
+      try {
+        items.add(parse(Map<String, dynamic>.from(entry)));
+      } on Object {
+        // Skip a single malformed entry rather than discarding the profile.
+      }
+    }
+    return items;
+  }
+
+  static FocusSession? _parseSession(dynamic raw) {
+    if (raw is! Map) return null;
+    try {
+      return FocusSession.fromJson(Map<String, dynamic>.from(raw));
+    } on Object {
+      return null;
+    }
+  }
+
+  factory WellbeingProfile.fromJson(Map<String, dynamic> json) {
+    final rawName = json['creatureName'];
+    final creatureName = rawName is String && rawName.trim().isNotEmpty
+        ? rawName
+        : 'Bloom';
+    final rawIcon = json['appIcon'];
+    final appIcon = rawIcon is String && rawIcon.isNotEmpty
+        ? rawIcon
+        : 'unscroll';
+    return WellbeingProfile(
+      onboarded: json['onboarded'] == true,
+      creatureName: creatureName,
+      dailyGoal: ((json['dailyGoal'] as num?)?.toInt() ?? 60).clamp(5, 240),
+      estimatedHours: ((json['estimatedHours'] as num?)?.toInt() ?? 4).clamp(
+        1,
+        12,
+      ),
+      mindfulMode: json['mindfulMode'] != false,
+      strict: json['strict'] == true,
+      reduceMotion: json['reduceMotion'] == true,
+      lightTheme: json['lightTheme'] == true,
+      look: json['look'] is Map
+          ? CompanionLook.fromJson(
+              Map<String, dynamic>.from(json['look'] as Map),
+            )
+          : const CompanionLook(),
+      appIcon: appIcon,
+      boostedAt: json['boostedAt'] is num
+          ? DateTime.fromMillisecondsSinceEpoch(
+              (json['boostedAt'] as num).toInt(),
+            )
+          : null,
+      blockedApps: (json['blockedApps'] as List? ?? const [])
+          .whereType<String>()
+          .toSet(),
+      schedules: _parseList(json['schedules'], BlockSchedule.fromJson),
+      history: _parseList(json['history'], FocusRecord.fromJson),
+      session: _parseSession(json['session']),
+    );
+  }
 }

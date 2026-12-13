@@ -29,41 +29,45 @@ class CollectionPage extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 16),
                 child: BloomCard(
-                  child: Row(
-                    children: [
-                      Opacity(
-                        opacity: controller.stage >= i ? 1 : .3,
-                        child: Companion(
-                          size: 100,
-                          stage: i,
-                          reducedMotion: true,
-                          look: controller.profile.look,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => Row(
+                      children: [
+                        Opacity(
+                          opacity: controller.stage >= i ? 1 : .3,
+                          child: Companion(
+                            size: constraints.maxWidth < 260 ? 72 : 100,
+                            stage: i,
+                            reducedMotion: true,
+                            look: controller.profile.look,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              stages[i].$1,
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                            Text(
-                              controller.stage >= i
-                                  ? 'Unlocked · a little win'
-                                  : 'Unlock at ${stages[i].$2} focused minutes',
-                            ),
-                          ],
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                stages[i].$1,
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                              Text(
+                                controller.stage >= i
+                                    ? 'Unlocked · a little win'
+                                    : 'Unlock at ${stages[i].$2} focused minutes',
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      Icon(
-                        controller.stage >= i
-                            ? Icons.check_circle_outline
-                            : Icons.lock_outline,
-                        color: Theme.of(context).colorScheme.secondary,
-                      ),
-                    ],
+                        ExcludeSemantics(
+                          child: Icon(
+                            controller.stage >= i
+                                ? Icons.check_circle_outline
+                                : Icons.lock_outline,
+                            color: Theme.of(context).colorScheme.secondary,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

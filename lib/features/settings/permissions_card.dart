@@ -70,6 +70,7 @@ class PermissionsCard extends StatelessWidget {
     children: [
       Icon(
         granted ? Icons.check_circle_outline : Icons.radio_button_unchecked,
+        semanticLabel: granted ? 'Enabled' : 'Not enabled',
         color: granted
             ? Theme.of(context).colorScheme.primary
             : Theme.of(context).colorScheme.onSurfaceVariant,

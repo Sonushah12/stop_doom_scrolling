@@ -14,17 +14,30 @@ class WellbeingController extends ChangeNotifier {
       profile = store.load() {
     _scheduleCompletion();
   }
+
   Timer? _completionTimer;
+  Future<void>? _refreshFuture;
+  Future<void>? _appsFuture;
+  bool _disposed = false;
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
   void _scheduleCompletion() {
     _completionTimer?.cancel();
+    _completionTimer = null;
+    if (_disposed) return;
     final session = profile.session;
     if (session != null) {
       _completionTimer = Timer(session.remaining(now()), () async {
+        if (_disposed) return;
         try {
           await finishExpiredSession();
         } catch (_) {
+          if (_disposed) return;
           error = 'Could not save your completed session. Please retry.';
-          notifyListeners();
+          _notify();
         }
       });
     }
@@ -32,7 +45,9 @@ class WellbeingController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _completionTimer?.cancel();
+    _completionTimer = null;
     super.dispose();
   }
 
@@ -51,6 +66,7 @@ class WellbeingController extends ChangeNotifier {
       intercepted = 0;
   bool loading = false, saving = false;
   String? error;
+
   int get selectedCount => access.platform == 'ios'
       ? access.selectionCount
       : profile.blockedApps.length;
@@ -69,6 +85,12 @@ class WellbeingController extends ChangeNotifier {
       : 0;
   bool get boostedToday => _bonus(profile) > 0;
 
+  void clearError() {
+    if (error == null) return;
+    error = null;
+    _notify();
+  }
+
   /// Called after the user finishes a rewarded ad; once per day.
   Future<void> claimBoost() async {
     if (boostedToday) return;
@@ -86,67 +108,96 @@ class WellbeingController extends ChangeNotifier {
       profile.mindfulMode ||
       profile.session != null ||
       profile.schedules.any((s) => s.contains(now()));
-  Future<void> refresh() async {
-    if (loading) return;
+
+  Future<void> refresh() {
+    if (_disposed) return Future.value();
+    return _refreshFuture ??= _runRefresh().whenComplete(() {
+      _refreshFuture = null;
+    });
+  }
+
+  Future<void> _runRefresh() async {
     loading = true;
     error = null;
-    notifyListeners();
+    _notify();
     try {
+      await finishExpiredSession();
+      if (_disposed) return;
+
       access = await platform.access();
+      if (_disposed) return;
+
       if (access.supported) {
         final data = await platform.usage(profile.blockedApps);
+        if (_disposed) return;
         distractionMinutes =
-            ((data['selectedMilliseconds'] as num? ?? 0) / 60000).floor();
-        totalMinutes = ((data['totalMilliseconds'] as num? ?? 0) / 60000)
+            (((data['selectedMilliseconds'] as num?) ?? 0) / 60000).floor();
+        totalMinutes = (((data['totalMilliseconds'] as num?) ?? 0) / 60000)
             .floor();
-        passes = data['passes'] as int? ?? 0;
-        mindfulBreaks = data['breaks'] as int? ?? 0;
-        intercepted = data['intercepted'] as int? ?? 0;
-        topApps = (data['apps'] as List? ?? [])
-            .map((a) => AppUsage.fromJson(Map<String, dynamic>.from(a as Map)))
+        passes = (data['passes'] as num?)?.toInt() ?? 0;
+        mindfulBreaks = (data['breaks'] as num?)?.toInt() ?? 0;
+        intercepted = (data['intercepted'] as num?)?.toInt() ?? 0;
+        topApps = (data['apps'] as List? ?? const [])
+            .whereType<Map<dynamic, dynamic>>()
+            .map((a) => AppUsage.fromJson(Map<String, dynamic>.from(a)))
             .toList();
-        week = (data['days'] as List? ?? [])
-            .map((d) => UsageDay.fromJson(Map<String, dynamic>.from(d as Map)))
+        week = (data['days'] as List? ?? const [])
+            .whereType<Map<dynamic, dynamic>>()
+            .map((d) => UsageDay.fromJson(Map<String, dynamic>.from(d)))
             .toList();
       }
+
       await finishExpiredSession();
-      await platform.configure(
-        profile,
-        health: health,
-        focusMinutes: focusToday,
-      );
+      if (!_savingLocked && !_disposed) {
+        await platform.configure(
+          profile,
+          health: health,
+          focusMinutes: focusToday,
+        );
+      }
     } catch (_) {
-      error =
-          'Could not refresh device data. Your saved settings are safe. Try again.';
+      if (!_disposed) {
+        error =
+            'Could not refresh device data. Your saved settings are safe. Try again.';
+      }
     } finally {
       loading = false;
-      notifyListeners();
+      _notify();
     }
   }
 
-  Future<void> loadApps() async {
-    if (installedApps.isNotEmpty) return;
+  bool get _savingLocked => saving;
+
+  Future<void> loadApps() {
+    if (installedApps.isNotEmpty || _disposed) return Future.value();
+    return _appsFuture ??= _runLoadApps().whenComplete(() {
+      _appsFuture = null;
+    });
+  }
+
+  Future<void> _runLoadApps() async {
     installedApps = await platform.apps();
-    notifyListeners();
+    _notify();
   }
 
   Future<void> update(WellbeingProfile next) async {
     if (saving) throw StateError('A change is already being saved.');
     saving = true;
     error = null;
-    notifyListeners();
+    _notify();
     final previous = profile;
     try {
+      final nextFocusToday = Growth.focusOn(next.history, now());
       await platform.configure(
         next,
         health: Growth.health(
           distractionMinutes: distractionMinutes,
-          focusMinutes: Growth.focusOn(next.history, now()),
+          focusMinutes: nextFocusToday,
           mindfulBreaks: mindfulBreaks,
           passes: passes,
           bonus: _bonus(next),
         ),
-        focusMinutes: Growth.focusOn(next.history, now()),
+        focusMinutes: nextFocusToday,
       );
       await store.save(next);
       profile = next;
@@ -161,19 +212,22 @@ class WellbeingController extends ChangeNotifier {
       } catch (_) {
         /* Report the failed save below. */
       }
-      error = 'Could not save this change. Please try again.';
+      if (!_disposed) {
+        error = 'Could not save this change. Please try again.';
+      }
       rethrow;
     } finally {
       saving = false;
-      notifyListeners();
+      _notify();
     }
   }
 
   Future<void> startFocus(int minutes) async {
-    if (profile.session != null) return;
     if (minutes < 1 || minutes > 180) {
       throw ArgumentError('Focus duration must be 1–180 minutes.');
     }
+    await finishExpiredSession();
+    if (profile.session != null) return;
     await update(
       profile.copyWith(
         session: FocusSession(startedAt: now(), minutes: minutes),
@@ -205,6 +259,7 @@ class WellbeingController extends ChangeNotifier {
   }
 
   Future<void> cancelFocus() => update(profile.copyWith(clearSession: true));
+
   Future<void> saveSchedule(BlockSchedule schedule) => update(
     profile.copyWith(
       schedules: [
@@ -213,18 +268,25 @@ class WellbeingController extends ChangeNotifier {
       ],
     ),
   );
+
   Future<void> removeSchedule(String id) => update(
     profile.copyWith(
       schedules: profile.schedules.where((s) => s.id != id).toList(),
     ),
   );
+
   Future<void> export() => platform.share(WellbeingRepository.export(profile));
+
   Future<void> reset() async {
     await platform.reset();
     await update(WellbeingProfile());
+    distractionMinutes = 0;
+    totalMinutes = 0;
     passes = 0;
     mindfulBreaks = 0;
     intercepted = 0;
+    topApps = const [];
+    week = const [];
     await refresh();
   }
 }

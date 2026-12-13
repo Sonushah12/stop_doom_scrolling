@@ -20,19 +20,45 @@ class MemoryStore implements ProfileStore {
 class FakePlatform implements WellbeingPlatform {
   WellbeingProfile? configured;
   bool fail = false;
+  bool appsFail = false;
+  bool usageFail = false;
+  bool setAppIconFail = false;
   int configurationCount = 0;
-  @override
-  Future<DeviceAccess> access() async =>
-      const DeviceAccess(platform: 'android', usage: true, blocking: true);
-  @override
-  Future<List<InstalledApp>> apps() async => const [
+  int appsCallCount = 0;
+  int resetCount = 0;
+  int completeBreakCount = 0;
+  final List<String> openedPermissions = [];
+  final List<String> sharedTexts = [];
+
+  DeviceAccess accessResult = const DeviceAccess(
+    platform: 'android',
+    usage: true,
+    blocking: true,
+  );
+  List<InstalledApp> appsResult = const [
     InstalledApp(packageName: 'example.social', name: 'Social'),
   ];
-  @override
-  Future<Map<String, dynamic>> usage(Set<String> packages) async => {
+  Map<String, dynamic> usageResult = {
     'selectedMilliseconds': 900000,
     'totalMilliseconds': 1800000,
   };
+
+  @override
+  Future<DeviceAccess> access() async => accessResult;
+
+  @override
+  Future<List<InstalledApp>> apps() async {
+    appsCallCount++;
+    if (appsFail) throw StateError('cannot list apps');
+    return appsResult;
+  }
+
+  @override
+  Future<Map<String, dynamic>> usage(Set<String> packages) async {
+    if (usageFail) throw StateError('usage unavailable');
+    return usageResult;
+  }
+
   @override
   Future<void> configure(
     WellbeingProfile profile, {
@@ -45,14 +71,29 @@ class FakePlatform implements WellbeingPlatform {
   }
 
   @override
-  Future<void> openPermission(String permission) async {}
+  Future<void> openPermission(String permission) async {
+    openedPermissions.add(permission);
+  }
+
   @override
-  Future<void> share(String text) async {}
+  Future<void> share(String text) async {
+    sharedTexts.add(text);
+  }
+
   @override
-  Future<void> reset() async {}
+  Future<void> reset() async {
+    resetCount++;
+  }
+
   @override
-  Future<void> completeBreak() async {}
+  Future<void> completeBreak() async {
+    completeBreakCount++;
+  }
+
   String? appIcon;
   @override
-  Future<void> setAppIcon(String id) async => appIcon = id;
+  Future<void> setAppIcon(String id) async {
+    if (setAppIconFail) throw StateError('cannot switch icon');
+    appIcon = id;
+  }
 }

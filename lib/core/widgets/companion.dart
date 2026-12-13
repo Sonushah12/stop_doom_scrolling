@@ -280,16 +280,15 @@ class _CompanionPainter extends CustomPainter {
 
     // Little feet.
     paint.color = pal.lo;
-    for (final x in [104.0, 156.0]) {
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(x, body.bottom - 2),
-          width: 28,
-          height: 14,
-        ),
-        paint,
-      );
-    }
+    final footY = body.bottom - 2;
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(104, footY), width: 28, height: 14),
+      paint,
+    );
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(156, footY), width: 28, height: 14),
+      paint,
+    );
 
     _accessory(canvas, paint, top, pal);
 
@@ -302,27 +301,37 @@ class _CompanionPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3.5
         ..strokeCap = StrokeCap.round;
-      for (final x in [108.0, 152.0]) {
-        canvas.drawArc(
-          Rect.fromCenter(center: Offset(x, eyeY), width: 16, height: 10),
-          0,
-          math.pi,
-          false,
-          paint,
-        );
-      }
+      canvas.drawArc(
+        Rect.fromCenter(center: Offset(108, eyeY), width: 16, height: 10),
+        0,
+        math.pi,
+        false,
+        paint,
+      );
+      canvas.drawArc(
+        Rect.fromCenter(center: Offset(152, eyeY), width: 16, height: 10),
+        0,
+        math.pi,
+        false,
+        paint,
+      );
       paint.style = PaintingStyle.fill;
     } else {
       final eyeH = math.max(1.5, 14 * (1 - blink));
-      for (final x in [108.0, 152.0]) {
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromCenter(center: Offset(x, eyeY), width: 9, height: eyeH),
-            const Radius.circular(5),
-          ),
-          paint,
-        );
-      }
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: Offset(108, eyeY), width: 9, height: eyeH),
+          const Radius.circular(5),
+        ),
+        paint,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: Offset(152, eyeY), width: 9, height: eyeH),
+          const Radius.circular(5),
+        ),
+        paint,
+      );
     }
     // Mouth curve follows health smoothly: frown → flat → smile.
     final smile = ((health - 45) / 55).clamp(-1.0, 1.0) * 7;

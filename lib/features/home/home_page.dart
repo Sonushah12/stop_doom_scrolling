@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:stop_doom_scrolling/core/ads/ads.dart';
-import 'package:stop_doom_scrolling/core/theme/app_theme.dart';
 import 'package:stop_doom_scrolling/core/widgets/bloom_card.dart';
 import 'package:stop_doom_scrolling/core/widgets/companion.dart';
 import 'package:stop_doom_scrolling/features/collection/collection_page.dart';
@@ -57,59 +56,71 @@ class HomePage extends StatelessWidget {
             padding: const EdgeInsets.all(20),
             child: Column(
               children: [
-                Wrap(
-                  spacing: 16,
-                  runSpacing: 8,
-                  alignment: WrapAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Live signal only while thriving.
-                        AnimatedContainer(
-                          duration: AppTheme.motion,
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: c.health >= 85
-                                ? scheme.tertiary
-                                : scheme.outline,
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    spacing: 16,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Live signal only while thriving.
+                          AnimatedContainer(
+                            duration: motionFor(
+                              context,
+                              c.profile.reduceMotion,
+                              120,
+                            ),
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: c.health >= 85
+                                  ? scheme.tertiary
+                                  : scheme.outline,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          Growth.mood(c.health),
-                          style: TextStyle(
-                            color: scheme.primary,
-                            fontWeight: FontWeight.w500,
+                          const SizedBox(width: 8),
+                          Text(
+                            Growth.mood(c.health),
+                            style: TextStyle(
+                              color: scheme.primary,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.local_fire_department_outlined,
-                          color: scheme.secondary,
-                          size: 18,
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(child: Text('${c.streak} day streak')),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.local_fire_department_outlined,
+                            color: scheme.secondary,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(child: Text('${c.streak} day streak')),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-                Companion(
-                  health: c.health,
-                  stage: c.stage,
-                  reducedMotion: c.profile.reduceMotion,
-                  look: c.profile.look,
-                  size: 232,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Companion(
+                    health: c.health,
+                    stage: c.stage,
+                    reducedMotion: c.profile.reduceMotion,
+                    look: c.profile.look,
+                    size: 232,
+                  ),
                 ),
                 Text(
                   c.profile.creatureName,
+                  textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(height: 8),
@@ -125,24 +136,27 @@ class HomePage extends StatelessWidget {
                     const SizedBox(width: 12),
                     Text(
                       '${c.health}/100',
-                      style: AppTheme.monoStyle(
-                        context,
-                        size: 14,
-                      ).copyWith(color: scheme.primary),
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        fontSize: 14,
+                        letterSpacing: 0,
+                        color: scheme.primary,
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 8),
                 Semantics(
                   label: 'Daily wellbeing ${c.health} out of 100',
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween(end: c.health / 100),
-                    duration: motionFor(context, c.profile.reduceMotion, 600),
-                    curve: Curves.easeOut,
-                    builder: (context, value, _) => LinearProgressIndicator(
-                      value: value,
-                      minHeight: 4,
-                      borderRadius: BorderRadius.circular(999),
+                  child: ExcludeSemantics(
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(end: c.health / 100),
+                      duration: motionFor(context, c.profile.reduceMotion, 600),
+                      curve: Curves.easeOut,
+                      builder: (context, value, _) => LinearProgressIndicator(
+                        value: value,
+                        minHeight: 4,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
                     ),
                   ),
                 ),
@@ -151,28 +165,39 @@ class HomePage extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           LayoutBuilder(
-            builder: (context, constraints) => Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                SizedBox(
-                  width: (constraints.maxWidth - 12) / 2,
-                  child: _Stat(
-                    icon: Icons.timelapse_outlined,
-                    value: minutesLabel(c.focusToday),
-                    label: 'Time for yourself',
-                  ),
+            builder: (context, constraints) {
+              final stack =
+                  constraints.maxWidth < 300 ||
+                  MediaQuery.textScalerOf(context).scale(1) > 1.5;
+              final first = _Stat(
+                icon: Icons.timelapse_outlined,
+                value: minutesLabel(c.focusToday),
+                label: 'Time for yourself',
+                reduceMotion: c.profile.reduceMotion,
+              );
+              final second = _Stat(
+                icon: Icons.shield_outlined,
+                value: '${c.intercepted}',
+                label: 'Mindful pauses',
+                reduceMotion: c.profile.reduceMotion,
+              );
+              if (stack) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [first, const SizedBox(height: 12), second],
+                );
+              }
+              return IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: first),
+                    const SizedBox(width: 12),
+                    Expanded(child: second),
+                  ],
                 ),
-                SizedBox(
-                  width: (constraints.maxWidth - 12) / 2,
-                  child: _Stat(
-                    icon: Icons.shield_outlined,
-                    value: '${c.intercepted}',
-                    label: 'Mindful pauses',
-                  ),
-                ),
-              ],
-            ),
+              );
+            },
           ),
           _BoostCard(controller: c),
           const SizedBox(height: 24),
@@ -235,7 +260,9 @@ class HomePage extends StatelessWidget {
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       Text(
-                        c.access.blocking
+                        c.selectedCount == 0
+                            ? 'Tap to choose apps to pause'
+                            : c.access.blocking
                             ? (c.protecting
                                   ? 'Protection is active'
                                   : 'Waiting for your next focus or routine')
@@ -266,9 +293,15 @@ class HomePage extends StatelessWidget {
 }
 
 class _Stat extends StatelessWidget {
-  const _Stat({required this.icon, required this.value, required this.label});
+  const _Stat({
+    required this.icon,
+    required this.value,
+    required this.label,
+    required this.reduceMotion,
+  });
   final IconData icon;
   final String value, label;
+  final bool reduceMotion;
   @override
   Widget build(BuildContext context) => BloomCard(
     padding: const EdgeInsets.all(16),
@@ -278,14 +311,15 @@ class _Stat extends StatelessWidget {
         Icon(icon, color: Theme.of(context).colorScheme.secondary, size: 22),
         const SizedBox(height: 12),
         AnimatedSwitcher(
-          duration: AppTheme.motion,
+          duration: motionFor(context, reduceMotion, 120),
           child: Text(
             value,
             key: ValueKey(value),
-            style: AppTheme.monoStyle(
-              context,
-              size: 22,
-            ).copyWith(color: Theme.of(context).colorScheme.onSurface),
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              fontSize: 22,
+              letterSpacing: 0,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
           ),
         ),
         const SizedBox(height: 4),
@@ -307,9 +341,15 @@ class _BoostCardState extends State<_BoostCard> {
   bool watching = false;
   Future<void> _watch() async {
     setState(() => watching = true);
-    final earned = await Ads.showRewarded();
+    var earned = false;
+    try {
+      earned = await Ads.showRewarded();
+    } catch (_) {
+      earned = false;
+    } finally {
+      if (mounted) setState(() => watching = false);
+    }
     if (!mounted) return;
-    setState(() => watching = false);
     if (earned) {
       await runAction(context, widget.controller.claimBoost);
     } else {

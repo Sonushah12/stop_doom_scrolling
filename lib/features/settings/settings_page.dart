@@ -30,9 +30,11 @@ class SettingsPage extends StatelessWidget {
                     ListTile(
                       leading: const Icon(Icons.apps_outlined),
                       title: const Text('Your quiet zone'),
-                      subtitle: Text('${c.selectedCount} selected apps'),
+                      subtitle: Text(
+                        '${c.selectedCount} selected ${c.selectedCount == 1 ? 'app' : 'apps'}',
+                      ),
                       trailing: const Icon(Icons.chevron_right),
-                      onTap: () => chooseApps(context, c),
+                      onTap: c.saving ? null : () => chooseApps(context, c),
                     ),
                     SwitchListTile.adaptive(
                       title: const Text('Always take a mindful pause'),
@@ -89,52 +91,79 @@ class SettingsPage extends StatelessWidget {
                       title: const Text('Companion name'),
                       subtitle: Text(p.creatureName),
                       trailing: const Icon(Icons.edit_outlined),
-                      onTap: () async {
-                        final value = await showDialog<String>(
-                          context: context,
-                          builder: (context) =>
-                              _NameDialog(initial: p.creatureName),
-                        );
-                        if (value != null && context.mounted) {
-                          await runAction(
-                            context,
-                            () => c.update(
-                              c.profile.copyWith(creatureName: value),
-                            ),
-                          );
-                        }
-                      },
+                      onTap: c.saving
+                          ? null
+                          : () async {
+                              final value = await showDialog<String>(
+                                context: context,
+                                builder: (context) =>
+                                    _NameDialog(initial: p.creatureName),
+                              );
+                              if (value != null && context.mounted) {
+                                await runAction(
+                                  context,
+                                  () => c.update(
+                                    c.profile.copyWith(creatureName: value),
+                                  ),
+                                );
+                              }
+                            },
                     ),
                     ListTile(
                       title: const Text('Daily focus goal'),
                       subtitle: Text('${p.dailyGoal} minutes'),
                       trailing: const Icon(Icons.chevron_right),
-                      onTap: () async {
-                        final goal = await showModalBottomSheet<int>(
-                          context: context,
-                          builder: (context) => SafeArea(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                for (final m in [15, 30, 60, 90, 120])
-                                  ListTile(
-                                    title: Text('$m minutes'),
-                                    trailing: p.dailyGoal == m
-                                        ? const Icon(Icons.check)
-                                        : null,
-                                    onTap: () => Navigator.pop(context, m),
+                      onTap: c.saving
+                          ? null
+                          : () async {
+                              final goal = await showModalBottomSheet<int>(
+                                context: context,
+                                useSafeArea: true,
+                                isScrollControlled: true,
+                                builder: (context) => SafeArea(
+                                  child: SingleChildScrollView(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Padding(
+                                          padding: const EdgeInsets.fromLTRB(
+                                            24,
+                                            4,
+                                            24,
+                                            12,
+                                          ),
+                                          child: Text(
+                                            'Daily focus goal',
+                                            style: Theme.of(
+                                              context,
+                                            ).textTheme.titleLarge,
+                                          ),
+                                        ),
+                                        for (final m in [15, 30, 60, 90, 120])
+                                          ListTile(
+                                            title: Text('$m minutes'),
+                                            trailing: p.dailyGoal == m
+                                                ? const Icon(Icons.check)
+                                                : null,
+                                            onTap: () =>
+                                                Navigator.pop(context, m),
+                                          ),
+                                      ],
+                                    ),
                                   ),
-                              ],
-                            ),
-                          ),
-                        );
-                        if (goal != null && context.mounted) {
-                          await runAction(
-                            context,
-                            () => c.update(c.profile.copyWith(dailyGoal: goal)),
-                          );
-                        }
-                      },
+                                ),
+                              );
+                              if (goal != null && context.mounted) {
+                                await runAction(
+                                  context,
+                                  () => c.update(
+                                    c.profile.copyWith(dailyGoal: goal),
+                                  ),
+                                );
+                              }
+                            },
                     ),
                     SwitchListTile.adaptive(
                       title: const Text('Reduced motion'),
@@ -162,43 +191,45 @@ class SettingsPage extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
-              BloomCard(
-                padding: EdgeInsets.zero,
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: const Icon(Icons.notifications_outlined),
-                      title: const Text('Focus notifications'),
-                      subtitle: const Text(
-                        'Optional reminders when a session finishes',
+              if (c.access.platform == 'android') ...[
+                const SizedBox(height: 24),
+                BloomCard(
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.notifications_outlined),
+                        title: const Text('Focus notifications'),
+                        subtitle: const Text(
+                          'Optional reminders when a session finishes',
+                        ),
+                        onTap: () => runAction(
+                          context,
+                          () => c.platform.openPermission('notifications'),
+                        ),
                       ),
-                      onTap: () => runAction(
-                        context,
-                        () => c.platform.openPermission('notifications'),
+                      ListTile(
+                        leading: const Icon(Icons.battery_saver_outlined),
+                        title: const Text('Background reliability'),
+                        subtitle: const Text(
+                          'If your phone stops blocking, allow Unscroll to run without battery restrictions.',
+                        ),
+                        onTap: () => runAction(
+                          context,
+                          () => c.platform.openPermission('battery'),
+                        ),
                       ),
-                    ),
-                    ListTile(
-                      leading: const Icon(Icons.battery_saver_outlined),
-                      title: const Text('Background reliability'),
-                      subtitle: const Text(
-                        'If your phone stops blocking, allow Unscroll to run without battery restrictions.',
+                      const ListTile(
+                        leading: Icon(Icons.widgets_outlined),
+                        title: Text('Add the home-screen widget'),
+                        subtitle: Text(
+                          'Long-press your home screen, choose Widgets, then Unscroll. Widget health updates when the app syncs.',
+                        ),
                       ),
-                      onTap: () => runAction(
-                        context,
-                        () => c.platform.openPermission('battery'),
-                      ),
-                    ),
-                    ListTile(
-                      leading: const Icon(Icons.widgets_outlined),
-                      title: const Text('Add the home-screen widget'),
-                      subtitle: const Text(
-                        'Long-press your home screen, choose Widgets, then Unscroll. Widget health updates when the app syncs.',
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
+              ],
               const SizedBox(height: 24),
               BloomCard(
                 padding: EdgeInsets.zero,
@@ -228,8 +259,19 @@ class SettingsPage extends StatelessWidget {
                               subtitle: const Text(
                                 'Review how ads may use your data',
                               ),
-                              onTap: () =>
-                                  ConsentForm.showPrivacyOptionsForm((_) {}),
+                              onTap: () => ConsentForm.showPrivacyOptionsForm((
+                                formError,
+                              ) {
+                                if (formError != null && context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Privacy options are unavailable right now. Please try again later.',
+                                      ),
+                                    ),
+                                  );
+                                }
+                              }),
                             )
                           : const SizedBox.shrink(),
                     ),
@@ -253,13 +295,15 @@ class SettingsPage extends StatelessWidget {
                                     action: 'Reset everything',
                                   ) &&
                                   context.mounted) {
-                                await runAction(context, c.reset);
-                                if (context.mounted) {
-                                  Navigator.popUntil(
-                                    context,
-                                    (route) => route.isFirst,
-                                  );
-                                }
+                                await runAction(context, () async {
+                                  await c.reset();
+                                  if (context.mounted) {
+                                    Navigator.popUntil(
+                                      context,
+                                      (route) => route.isFirst,
+                                    );
+                                  }
+                                });
                               }
                             },
                     ),
@@ -295,12 +339,29 @@ class _NameDialogState extends State<_NameDialog> {
     super.dispose();
   }
 
+  void _submit() {
+    if (name.text.trim().isEmpty) {
+      setState(() => error = 'Enter a name');
+      return;
+    }
+    Navigator.pop(context, name.text.trim());
+  }
+
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: const Text('A name for your bloom'),
     content: TextField(
       controller: name,
+      autofocus: true,
       maxLength: 24,
+      textCapitalization: TextCapitalization.words,
+      textInputAction: TextInputAction.done,
+      onChanged: (value) {
+        if (error != null && value.trim().isNotEmpty) {
+          setState(() => error = null);
+        }
+      },
+      onSubmitted: (_) => _submit(),
       decoration: InputDecoration(
         labelText: 'Companion name',
         errorText: error,
@@ -311,16 +372,7 @@ class _NameDialogState extends State<_NameDialog> {
         onPressed: () => Navigator.pop(context),
         child: const Text('Cancel'),
       ),
-      FilledButton(
-        onPressed: () {
-          if (name.text.trim().isEmpty) {
-            setState(() => error = 'Enter a name');
-            return;
-          }
-          Navigator.pop(context, name.text.trim());
-        },
-        child: const Text('Save'),
-      ),
+      FilledButton(onPressed: _submit, child: const Text('Save')),
     ],
   );
 }
