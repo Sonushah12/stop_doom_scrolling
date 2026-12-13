@@ -2,8 +2,8 @@ class InstalledApp {
   const InstalledApp({required this.packageName, required this.name});
   final String packageName, name;
   factory InstalledApp.fromJson(Map<String, dynamic> json) => InstalledApp(
-    packageName: json['packageName'] as String,
-    name: json['name'] as String,
+    packageName: json['packageName'] as String? ?? '',
+    name: json['name'] as String? ?? '',
   );
 }
 
@@ -16,9 +16,9 @@ class AppUsage {
   final String packageName, name;
   final int minutes;
   factory AppUsage.fromJson(Map<String, dynamic> json) => AppUsage(
-    packageName: json['packageName'] as String,
-    name: json['name'] as String,
-    minutes: ((json['milliseconds'] as num) / 60000).floor(),
+    packageName: json['packageName'] as String? ?? '',
+    name: json['name'] as String? ?? '',
+    minutes: (((json['milliseconds'] as num?) ?? 0) / 60000).floor(),
   );
 }
 
@@ -27,8 +27,10 @@ class UsageDay {
   final DateTime date;
   final int minutes;
   factory UsageDay.fromJson(Map<String, dynamic> json) => UsageDay(
-    date: DateTime.fromMillisecondsSinceEpoch(json['date'] as int),
-    minutes: ((json['milliseconds'] as num) / 60000).floor(),
+    date: DateTime.fromMillisecondsSinceEpoch(
+      (json['date'] as num?)?.toInt() ?? 0,
+    ),
+    minutes: (((json['milliseconds'] as num?) ?? 0) / 60000).floor(),
   );
 }
 
@@ -47,6 +49,6 @@ class DeviceAccess {
     platform: json['platform'] as String? ?? 'unsupported',
     usage: json['usage'] == true,
     blocking: json['blocking'] == true,
-    selectionCount: json['selectionCount'] as int? ?? 0,
+    selectionCount: (json['selectionCount'] as num?)?.toInt() ?? 0,
   );
 }

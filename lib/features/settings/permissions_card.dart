@@ -70,6 +70,7 @@ class PermissionsCard extends StatelessWidget {
     children: [
       Icon(
         granted ? Icons.check_circle_outline : Icons.radio_button_unchecked,
+        semanticLabel: granted ? 'Enabled' : 'Not enabled',
         color: granted
             ? Theme.of(context).colorScheme.primary
             : Theme.of(context).colorScheme.onSurfaceVariant,
@@ -85,7 +86,7 @@ class PermissionsCard extends StatelessWidget {
                 title: const Text('Enable mindful blocking?'),
                 content: const SingleChildScrollView(
                   child: Text(
-                    'BrainBloom uses an accessibility service to detect the package name of the app you open and display a mindful pause over apps you select.\n\nIt does not read screen contents, passwords, messages, gestures or keystrokes. This information is processed only on your device.\n\nYou can disable the service in Accessibility settings whenever you want. Phone, launcher and system settings are excluded.',
+                    'Unscroll uses an accessibility service to detect the package name of the app you open and display a mindful pause over apps you select.\n\nIt does not read screen contents, passwords, messages, gestures or keystrokes. This information is processed only on your device.\n\nYou can disable the service in Accessibility settings whenever you want. Phone, launcher and system settings are excluded.',
                   ),
                 ),
                 actions: [

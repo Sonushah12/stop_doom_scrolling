@@ -6,13 +6,18 @@ abstract final class Growth {
     required int focusMinutes,
     required int mindfulBreaks,
     required int passes,
+    int bonus = 0,
   }) =>
       (100 -
               (distractionMinutes ~/ 15) * 5 +
               (focusMinutes / 2).floor() +
               mindfulBreaks * 3 -
-              passes * 8)
+              passes * 8 +
+              bonus)
           .clamp(0, 100);
+
+  /// Health points a rewarded ad adds for the rest of that day.
+  static const boost = 10;
   static String mood(int health) => switch (health) {
     >= 85 => 'Thriving',
     >= 65 => 'Happy',
@@ -27,9 +32,11 @@ abstract final class Growth {
       .fold(0, (sum, r) => sum + r.minutes);
   static int streak(List<FocusRecord> records, DateTime now) {
     final dates = records
-        .map((r) => DateTime(r.endedAt.year, r.endedAt.month, r.endedAt.day))
+        .map(
+          (r) => DateTime.utc(r.endedAt.year, r.endedAt.month, r.endedAt.day),
+        )
         .toSet();
-    var date = DateTime(now.year, now.month, now.day);
+    var date = DateTime.utc(now.year, now.month, now.day);
     if (!dates.contains(date)) date = date.subtract(const Duration(days: 1));
     var count = 0;
     while (dates.contains(date)) {

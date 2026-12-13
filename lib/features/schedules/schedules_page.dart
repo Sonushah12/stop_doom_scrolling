@@ -90,27 +90,31 @@ class SchedulesPage extends StatelessWidget {
                 Row(
                   children: [
                     TextButton(
-                      onPressed: () => edit(context, schedule),
+                      onPressed: controller.saving
+                          ? null
+                          : () => edit(context, schedule),
                       child: const Text('Edit routine'),
                     ),
                     const Spacer(),
                     IconButton(
                       tooltip: 'Delete ${schedule.name}',
-                      onPressed: () async {
-                        if (await confirm(
-                              context,
-                              title: 'Remove this routine?',
-                              message:
-                                  '${schedule.name} will stop pausing your chosen apps.',
-                              action: 'Remove',
-                            ) &&
-                            context.mounted) {
-                          await runAction(
-                            context,
-                            () => controller.removeSchedule(schedule.id),
-                          );
-                        }
-                      },
+                      onPressed: controller.saving
+                          ? null
+                          : () async {
+                              if (await confirm(
+                                    context,
+                                    title: 'Remove this routine?',
+                                    message:
+                                        '${schedule.name} will stop pausing your chosen apps.',
+                                    action: 'Remove',
+                                  ) &&
+                                  context.mounted) {
+                                await runAction(
+                                  context,
+                                  () => controller.removeSchedule(schedule.id),
+                                );
+                              }
+                            },
                       icon: const Icon(Icons.delete_outline),
                     ),
                   ],
@@ -125,10 +129,14 @@ class SchedulesPage extends StatelessWidget {
             children: [
               Icon(Icons.calendar_month_outlined, size: 48),
               SizedBox(height: 16),
-              Text('Some moments deserve your full attention.'),
+              Text(
+                'Some moments deserve your full attention.',
+                textAlign: TextAlign.center,
+              ),
               SizedBox(height: 8),
               Text(
                 'Create a routine for sleep, study or a quiet morning. Your selected apps will pause automatically.',
+                textAlign: TextAlign.center,
               ),
             ],
           ),
@@ -178,8 +186,9 @@ class _ScheduleEditorState extends State<_ScheduleEditor> {
       context: context,
       initialTime: TimeOfDay(hour: value ~/ 60, minute: value % 60),
     );
-    if (time != null) {
+    if (time != null && mounted) {
       setState(() {
+        error = null;
         if (isStart) {
           start = time.hour * 60 + time.minute;
         } else {
@@ -190,73 +199,103 @@ class _ScheduleEditorState extends State<_ScheduleEditor> {
   }
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    padding: EdgeInsets.fromLTRB(
-      24,
-      8,
-      24,
-      24 + MediaQuery.viewInsetsOf(context).bottom,
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          widget.existing == null
-              ? 'A little daily rhythm'
-              : 'Edit your routine',
-          style: Theme.of(context).textTheme.headlineMedium,
-        ),
-        const SizedBox(height: 24),
-        TextField(
-          controller: name,
-          maxLength: 32,
-          decoration: const InputDecoration(labelText: 'Routine name'),
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton(
-                onPressed: () => choose(true),
-                child: Text(
-                  'From ${TimeOfDay(hour: start ~/ 60, minute: start % 60).format(context)}',
+  Widget build(BuildContext context) {
+    final startLabel =
+        'From ${TimeOfDay(hour: start ~/ 60, minute: start % 60).format(context)}';
+    final endLabel =
+        'To ${TimeOfDay(hour: end ~/ 60, minute: end % 60).format(context)}';
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        24,
+        8,
+        24,
+        24 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            widget.existing == null
+                ? 'A little daily rhythm'
+                : 'Edit your routine',
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
+          const SizedBox(height: 24),
+          TextField(
+            controller: name,
+            maxLength: 32,
+            textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.done,
+            onChanged: (_) {
+              if (error != null) setState(() => error = null);
+            },
+            decoration: const InputDecoration(labelText: 'Routine name'),
+          ),
+          const SizedBox(height: 16),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final stack =
+                  constraints.maxWidth < 320 ||
+                  MediaQuery.textScalerOf(context).scale(1) > 1.3;
+              if (stack) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    OutlinedButton(
+                      onPressed: () => choose(true),
+                      child: Text(startLabel),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton(
+                      onPressed: () => choose(false),
+                      child: Text(endLabel),
+                    ),
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => choose(true),
+                      child: Text(startLabel),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => choose(false),
+                      child: Text(endLabel),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 24),
+          const Text('Repeat on'),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (int day = 1; day <= 7; day++)
+                FilterChip(
+                  label: Text(
+                    ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][day - 1],
+                  ),
+                  selected: days.contains(day),
+                  onSelected: (selected) => setState(() {
+                    error = null;
+                    if (selected) {
+                      days.add(day);
+                    } else {
+                      days.remove(day);
+                    }
+                  }),
                 ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: OutlinedButton(
-                onPressed: () => choose(false),
-                child: Text(
-                  'To ${TimeOfDay(hour: end ~/ 60, minute: end % 60).format(context)}',
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 24),
-        const Text('Repeat on'),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (int day = 1; day <= 7; day++)
-              FilterChip(
-                label: Text(
-                  ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][day - 1],
-                ),
-                selected: days.contains(day),
-                onSelected: (selected) => setState(() {
-                  if (selected) {
-                    days.add(day);
-                  } else {
-                    days.remove(day);
-                  }
-                }),
-              ),
-          ],
-        ),
+            ],
+          ),
         if (error != null)
           Padding(
             padding: const EdgeInsets.only(top: 16),
@@ -297,4 +336,5 @@ class _ScheduleEditorState extends State<_ScheduleEditor> {
       ],
     ),
   );
+  }
 }

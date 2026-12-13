@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stop_doom_scrolling/app/app.dart';
+import 'package:stop_doom_scrolling/core/theme/app_theme.dart';
+import 'package:stop_doom_scrolling/features/settings/settings_page.dart';
 import 'package:stop_doom_scrolling/features/wellbeing/domain/profile.dart';
 import 'package:stop_doom_scrolling/features/wellbeing/presentation/wellbeing_controller.dart';
 import '../support/fakes.dart';
@@ -68,4 +70,34 @@ void main() {
       c.dispose();
     },
   );
+  testWidgets('settings restyles the companion and switches app icon', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(375, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final native = FakePlatform();
+    final c = WellbeingController(
+      MemoryStore(WellbeingProfile(onboarded: true, reduceMotion: true)),
+      native,
+    );
+    await c.refresh();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(),
+        home: SettingsPage(controller: c),
+      ),
+    );
+    await tester.tap(find.text('Round'));
+    await tester.pump();
+    expect(c.profile.look.shape, 1);
+    await tester.tap(find.text('Stillpoint'));
+    await tester.pump();
+    expect(native.appIcon, 'stillpoint');
+    expect(c.profile.appIcon, 'stillpoint');
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    c.dispose();
+  });
 }

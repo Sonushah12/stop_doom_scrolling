@@ -1,0 +1,6 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+<!-- Phone outline with a stop bar: scrolling, interrupted. -->
+<path android:strokeColor="#F2F2F2" android:strokeWidth="4" android:fillColor="#00000000" android:pathData="M45,32 L63,32 Q70,32 70,39 L70,69 Q70,76 63,76 L45,76 Q38,76 38,69 L38,39 Q38,32 45,32Z"/>
+<path android:strokeColor="#F2F2F2" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M46,54 L62,54"/>
+<path android:fillColor="#3FD6C6" android:pathData="M62,32 a4,4 0,1 1,8 0 a4,4 0,1 1,-8 0"/>
+</vector>

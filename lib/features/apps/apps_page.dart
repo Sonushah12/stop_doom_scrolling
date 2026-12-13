@@ -10,6 +10,7 @@ class AppsPage extends StatefulWidget {
 
 class _AppsPageState extends State<AppsPage> {
   late final selected = {...widget.controller.profile.blockedApps};
+  final searchController = TextEditingController();
   String query = '';
   bool loading = true, saving = false;
   String? error;
@@ -17,6 +18,12 @@ class _AppsPageState extends State<AppsPage> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -28,12 +35,22 @@ class _AppsPageState extends State<AppsPage> {
     if (mounted) setState(() => loading = false);
   }
 
+  String _initialFor(String name) {
+    final trimmed = name.trimLeft();
+    if (trimmed.isEmpty) return '?';
+    return String.fromCharCode(trimmed.runes.first).toUpperCase();
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
-    final apps = c.installedApps
-        .where((a) => a.name.toLowerCase().contains(query.toLowerCase()))
-        .toList();
+    final normalizedQuery = query.trim().toLowerCase();
+    final apps = normalizedQuery.isEmpty
+        ? c.installedApps
+        : c.installedApps
+              .where((a) => a.name.toLowerCase().contains(normalizedQuery))
+              .toList();
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: const Text('Choose your distractions')),
       body: SafeArea(
@@ -52,15 +69,38 @@ class _AppsPageState extends State<AppsPage> {
                       ),
                       const SizedBox(height: 16),
                       TextField(
-                        decoration: const InputDecoration(
+                        controller: searchController,
+                        textInputAction: TextInputAction.search,
+                        decoration: InputDecoration(
                           labelText: 'Search apps',
-                          prefixIcon: Icon(Icons.search),
+                          prefixIcon: const Icon(Icons.search),
+                          suffixIcon: query.isEmpty
+                              ? null
+                              : IconButton(
+                                  tooltip: 'Clear search',
+                                  onPressed: () {
+                                    searchController.clear();
+                                    setState(() => query = '');
+                                  },
+                                  icon: const Icon(Icons.clear),
+                                ),
                         ),
                         onChanged: (text) => setState(() => query = text),
                       ),
                       const SizedBox(height: 12),
-                      Text(
-                        '${selected.length} apps selected · phone and system settings stay available',
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${selected.length} ${selected.length == 1 ? 'app' : 'apps'} selected · phone and system settings stay available',
+                            ),
+                          ),
+                          if (selected.isNotEmpty && !saving)
+                            TextButton(
+                              onPressed: () => setState(selected.clear),
+                              child: const Text('Clear all'),
+                            ),
+                        ],
                       ),
                     ],
                   ),
@@ -70,19 +110,39 @@ class _AppsPageState extends State<AppsPage> {
                       ? const Center(child: CircularProgressIndicator())
                       : error != null
                       ? Center(
-                          child: TextButton(
-                            onPressed: () {
-                              setState(() {
-                                loading = true;
-                                error = null;
-                              });
-                              _load();
-                            },
-                            child: Text(error!),
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(error!, textAlign: TextAlign.center),
+                                const SizedBox(height: 12),
+                                OutlinedButton(
+                                  onPressed: () {
+                                    setState(() {
+                                      loading = true;
+                                      error = null;
+                                    });
+                                    _load();
+                                  },
+                                  child: const Text('Try again'),
+                                ),
+                              ],
+                            ),
                           ),
                         )
                       : apps.isEmpty
-                      ? const Center(child: Text('No matching apps'))
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Text(
+                              c.installedApps.isEmpty
+                                  ? 'No apps found on this device.'
+                                  : 'No apps match "${query.trim()}".',
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        )
                       : ListView.builder(
                           itemCount: apps.length,
                           itemBuilder: (context, index) {
@@ -91,22 +151,19 @@ class _AppsPageState extends State<AppsPage> {
                               value: selected.contains(app.packageName),
                               title: Text(app.name),
                               secondary: CircleAvatar(
-                                backgroundColor: Theme.of(
-                                  context,
-                                ).colorScheme.surfaceContainer,
-                                child: Text(
-                                  app.name.isEmpty
-                                      ? '?'
-                                      : app.name.substring(0, 1),
-                                ),
+                                backgroundColor: scheme.surfaceContainer,
+                                foregroundColor: scheme.onSurface,
+                                child: Text(_initialFor(app.name)),
                               ),
-                              onChanged: (value) => setState(() {
-                                if (value == true) {
-                                  selected.add(app.packageName);
-                                } else {
-                                  selected.remove(app.packageName);
-                                }
-                              }),
+                              onChanged: saving
+                                  ? null
+                                  : (value) => setState(() {
+                                      if (value == true) {
+                                        selected.add(app.packageName);
+                                      } else {
+                                        selected.remove(app.packageName);
+                                      }
+                                    }),
                             );
                           },
                         ),
@@ -116,7 +173,7 @@ class _AppsPageState extends State<AppsPage> {
                   child: SizedBox(
                     width: double.infinity,
                     child: FilledButton(
-                      onPressed: saving
+                      onPressed: saving || c.saving || loading
                           ? null
                           : () async {
                               setState(() => saving = true);
@@ -139,7 +196,9 @@ class _AppsPageState extends State<AppsPage> {
                               }
                             },
                       child: Text(
-                        saving ? 'Saving…' : 'Save ${selected.length} apps',
+                        saving
+                            ? 'Saving…'
+                            : 'Save ${selected.length} ${selected.length == 1 ? 'app' : 'apps'}',
                       ),
                     ),
                   ),

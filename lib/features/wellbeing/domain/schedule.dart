@@ -31,9 +31,9 @@ class BlockSchedule {
           minute >= startMinute &&
           minute < endMinute;
     }
+    final yesterday = now.weekday == 1 ? 7 : now.weekday - 1;
     return (days.contains(now.weekday) && minute >= startMinute) ||
-        (days.contains(now.subtract(const Duration(days: 1)).weekday) &&
-            minute < endMinute);
+        (days.contains(yesterday) && minute < endMinute);
   }
 
   BlockSchedule withEnabled(bool value) => BlockSchedule(
@@ -55,9 +55,9 @@ class BlockSchedule {
   factory BlockSchedule.fromJson(Map<String, dynamic> json) => BlockSchedule(
     id: json['id'] as String,
     name: json['name'] as String,
-    startMinute: json['startMinute'] as int,
-    endMinute: json['endMinute'] as int,
-    days: (json['days'] as List).cast<int>().toSet(),
+    startMinute: (json['startMinute'] as num).toInt(),
+    endMinute: (json['endMinute'] as num).toInt(),
+    days: (json['days'] as List).map((d) => (d as num).toInt()).toSet(),
     enabled: json['enabled'] as bool? ?? true,
   );
 }

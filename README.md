@@ -1,4 +1,6 @@
-# BrainBloom
+# Unscroll
+
+Formerly BrainBloom. Users can switch the launcher name and icon between Unscroll, Stillpoint and BrainBloom in Settings (Android).
 
 A private, offline-first Flutter wellbeing app built from the supplied Brainrot analysis. Android is the primary implementation and device-verification target. The original `D:\getx_boilerplate-main` template remains unchanged.
 
@@ -14,7 +16,7 @@ A private, offline-first Flutter wellbeing app built from the supplied Brainrot 
 - App-private Hive storage, reduced motion, light/dark appearance, goals, names, JSON export and confirmed reset.
 - A native Android home-screen widget and optional completion notifications. Focus expiration is determined by the saved end time; notification delivery can be delayed by Android's power policy.
 
-There are no accounts, analytics, ads, paid gates, sample usage statistics or network APIs in the runtime app. Android cloud backup is disabled for app data. Export is a user-initiated share action. Hive data is stored in app-private storage; no separate encryption claim is made.
+There are no accounts, analytics, paid gates or sample usage statistics. Google AdMob serves a banner (hidden on the Focus tab), a native ad on Insights and an optional rewarded ad that adds +10 companion health for the day. Ads load only after Google's consent flow allows them; the rest of the app works offline. `lib/core/ads/ads.dart`, `AndroidManifest.xml` and `ios/Runner/Info.plist` currently use Google's public test IDs and must be replaced with real AdMob IDs before release. Android cloud backup is disabled for app data. Export is a user-initiated share action. Hive data is stored in app-private storage; no separate encryption claim is made.
 
 ## Clean architecture, without unnecessary layers
 

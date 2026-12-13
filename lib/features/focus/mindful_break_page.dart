@@ -27,6 +27,7 @@ class _MindfulBreakPageState extends State<MindfulBreakPage>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) {
       timer?.cancel();
+      timer = null;
       if (mounted) setState(() => running = false);
     }
   }
@@ -39,6 +40,8 @@ class _MindfulBreakPageState extends State<MindfulBreakPage>
   }
 
   void start() {
+    if (running || completed) return;
+    timer?.cancel();
     setState(() => running = true);
     timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
@@ -48,6 +51,7 @@ class _MindfulBreakPageState extends State<MindfulBreakPage>
           completed = true;
           running = false;
           timer?.cancel();
+          timer = null;
         }
       });
     });
@@ -64,9 +68,15 @@ class _MindfulBreakPageState extends State<MindfulBreakPage>
             'Sixty seconds. No scrolling required.',
           ),
           Center(
-            child: Companion(
-              size: 240,
-              reducedMotion: widget.controller.profile.reduceMotion,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Companion(
+                size: 240,
+                health: widget.controller.health,
+                stage: widget.controller.stage,
+                reducedMotion: widget.controller.profile.reduceMotion,
+                look: widget.controller.profile.look,
+              ),
             ),
           ),
           Center(
@@ -111,9 +121,17 @@ class _MindfulBreakPageState extends State<MindfulBreakPage>
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 16),
-                LinearProgressIndicator(
-                  value: elapsed / 60,
-                  borderRadius: BorderRadius.circular(8),
+                Semantics(
+                  label: completed
+                      ? 'Mindful minute complete'
+                      : '${60 - elapsed} seconds remaining',
+                  child: ExcludeSemantics(
+                    child: LinearProgressIndicator(
+                      value: (elapsed / 60).clamp(0.0, 1.0),
+                      minHeight: 4,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -130,7 +148,17 @@ class _MindfulBreakPageState extends State<MindfulBreakPage>
                       await widget.controller.refresh();
                       if (context.mounted) Navigator.pop(context);
                     } catch (_) {
-                      if (mounted) setState(() => saving = false);
+                      if (!mounted) return;
+                      setState(() => saving = false);
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Could not save your mindful minute. Please try again.',
+                            ),
+                          ),
+                        );
+                      }
                     }
                   }
                 : start,

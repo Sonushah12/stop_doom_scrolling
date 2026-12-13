@@ -10,10 +10,16 @@ class FocusSession {
     'startedAt': startedAt.toIso8601String(),
     'minutes': minutes,
   };
-  factory FocusSession.fromJson(Map<String, dynamic> json) => FocusSession(
-    startedAt: DateTime.parse(json['startedAt'] as String),
-    minutes: json['minutes'] as int,
-  );
+  factory FocusSession.fromJson(Map<String, dynamic> json) {
+    final minutes = (json['minutes'] as num).toInt();
+    if (minutes <= 0) {
+      throw const FormatException('Focus session duration must be positive.');
+    }
+    return FocusSession(
+      startedAt: DateTime.parse(json['startedAt'] as String),
+      minutes: minutes,
+    );
+  }
 }
 
 class FocusRecord {
@@ -33,6 +39,6 @@ class FocusRecord {
   factory FocusRecord.fromJson(Map<String, dynamic> json) => FocusRecord(
     id: json['id'] as String,
     endedAt: DateTime.parse(json['endedAt'] as String),
-    minutes: json['minutes'] as int,
+    minutes: (json['minutes'] as num).toInt(),
   );
 }
